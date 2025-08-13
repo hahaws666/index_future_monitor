@@ -5,30 +5,8 @@ import pandas as pd
 import time
 from datetime import datetime
 import threading
-import configparser
-import os
 
 app = Flask(__name__)
-
-def load_config():
-    """加载配置文件"""
-    config = configparser.ConfigParser()
-    config_path = os.path.join(os.path.dirname(__file__), 'config.ini')
-    
-    if not os.path.exists(config_path):
-        print("配置文件不存在，使用默认配置")
-        return {
-            'ifind': {'username': 'sdyhsm007', 'password': 'MRty22SD'},
-            'app': {'update_interval': '10', 'host': '0.0.0.0', 'port': '5000', 'debug': 'true'},
-            'data': {'if_index': '000300.SH', 'ic_index': '000905.SH', 'ih_index': '000016.SH', 'im_index': '000852.SH'},
-            'error_handling': {'connection_exceeded_wait': '60', 'account_logout_wait': '30', 'other_error_wait': '20', 'connection_retry_wait': '5'}
-        }
-    
-    config.read(config_path, encoding='utf-8')
-    return config
-
-# 加载配置
-app_config = load_config()
 
 def get_fut_index_name():
     all_instruments = rq.all_instruments(type='Future', market='cn', date='20250813')
@@ -46,10 +24,10 @@ def get_fut_index_name():
 
 # 定义期货与指数的对应关系
 future_index_map = {
-    'IF': app_config['data']['if_index'],  # 沪深300
-    'IC': app_config['data']['ic_index'],  # 中证500
-    'IH': app_config['data']['ih_index'],  # 上证50
-    'IM': app_config['data']['im_index']   # 中证1000
+    'IF': '000300.SH',  # 沪深300
+    'IC': '000905.SH',  # 中证500
+    'IH': '000016.SH',  # 上证50
+    'IM': '000852.SH'   # 中证1000
 }
 
 # 全局变量存储最新数据
@@ -131,9 +109,8 @@ def fetch_data():
         print(f"获取数据时出错: {e}")
         # 如果是连接数超限，等待一下再返回
         if "connection number exceeds" in str(e):
-            wait_time = int(app_config['error_handling']['connection_retry_wait'])
-            print(f"等待{wait_time}秒后重试...")
-            time.sleep(wait_time)
+            print("等待5秒后重试...")
+            time.sleep(5)
         return None
 
 def update_data_loop():
@@ -149,21 +126,17 @@ def update_data_loop():
             print(f"数据更新循环出错: {e}")
             # 根据错误类型采用不同的等待策略
             if "connection number exceeds" in str(e):
-                wait_time = int(app_config['error_handling']['connection_exceeded_wait'])
-                print(f"连接数超限，等待{wait_time}秒后重试...")
-                time.sleep(wait_time)
+                print("连接数超限，等待60秒后重试...")
+                time.sleep(60)
             elif "your account has been loggout out" in str(e):
-                wait_time = int(app_config['error_handling']['account_logout_wait'])
-                print(f"账户被登出，等待{wait_time}秒后重试...")
-                time.sleep(wait_time)
+                print("账户被登出，等待30秒后重试...")
+                time.sleep(30)
             else:
-                wait_time = int(app_config['error_handling']['other_error_wait'])
-                print(f"其他错误，等待{wait_time}秒后重试...")
-                time.sleep(wait_time)
+                print("其他错误，等待20秒后重试...")
+                time.sleep(20)
         
-        # 正常情况下的更新间隔使用配置文件中的设置
-        update_interval = int(app_config['app']['update_interval'])
-        time.sleep(update_interval)
+        # 正常情况下的更新间隔改为10秒
+        time.sleep(10)
 
 @app.route('/')
 def index():
@@ -189,11 +162,4 @@ if __name__ == '__main__':
     update_thread.start()
     
     # 启动Flask应用
-    host = app_config['app']['host']
-    port = int(app_config['app']['port'])
-    debug = app_config['app']['debug'].lower() == 'true'
-    
-    print(f"启动Flask应用: {host}:{port}, debug={debug}")
-    print(f"数据更新间隔: {app_config['app']['update_interval']}秒")
-    
-    app.run(debug=debug, host=host, port=port)
+    app.run(debug=True, host='0.0.0.0', port=5000)
