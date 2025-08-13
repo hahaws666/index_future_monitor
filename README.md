@@ -1,5 +1,8 @@
 # 升贴水监控
 
+## how to use
+run app.py
+go to the corrsponding link
 
 
 ## Getting started
