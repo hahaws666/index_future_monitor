@@ -107,6 +107,9 @@
                             <button class="btn btn-sm btn-outline-secondary ms-2 sort-btn" onclick="sortPremiums()">
                                 <i class="bi bi-sort-numeric-down"></i> 按升贴水排序
                             </button>
+                            <button class="btn btn-sm btn-outline-info ms-2 sort-btn" onclick="sortByAnnualizedRate()">
+                                <i class="bi bi-percent"></i> 按年化利率排序
+                            </button>
                         </h5>
                     </div>
                     <div class="card-body">
@@ -123,13 +126,19 @@
                                             <i class="bi bi-arrow-down-up sort-icon" onclick="toggleSort('premium')" style="cursor: pointer; margin-left: 5px;" title="点击排序"></i>
                                         </th>
                                         <th>绝对差值</th>
+                                        <th>最后交易日</th>
+                                        <th>剩余交易日</th>
+                                        <th>
+                                            年化利率(%)
+                                            <i class="bi bi-arrow-down-up sort-icon" onclick="toggleSort('annualized_rate')" style="cursor: pointer; margin-left: 5px;" title="点击排序"></i>
+                                        </th>
                                         <th>期货时间</th>
                                         <th>指数时间</th>
                                     </tr>
                                 </thead>
                                 <tbody id="premiumsTable">
                                     <tr>
-                                        <td colspan="8" class="text-center text-muted">加载中...</td>
+                                        <td colspan="11" class="text-center text-muted">加载中...</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -283,7 +292,7 @@
         function updatePremiumsTable(premiums) {
             const tbody = document.getElementById('premiumsTable');
             if (premiums.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">暂无数据</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="11" class="text-center text-muted">暂无数据</td></tr>';
                 return;
             }
 
@@ -317,6 +326,9 @@
                     <td>${premium.index_price.toFixed(2)}</td>
                     <td class="${premiumClass}">${premium.premium > 0 ? '+' : ''}${premium.premium.toFixed(2)}%</td>
                     <td class="${premiumClass}">${premium.absolute_diff > 0 ? '+' : ''}${premium.absolute_diff.toFixed(2)}</td>
+                    <td>${formatLastTradingDate(premium.last_trading_date)}</td>
+                    <td>${formatDaysToLastTrading(premium.days_to_last_trading)}</td>
+                    <td class="${premiumClass}">${premium.annualized_rate > 0 ? '+' : ''}${premium.annualized_rate.toFixed(2)}%</td>
                     <td>${formatTime(premium.future_time)}</td>
                     <td>${formatTime(premium.index_time)}</td>
                 `;
@@ -389,6 +401,28 @@
             }
         }
 
+        // 格式化最后交易日
+        function formatLastTradingDate(lastTradingDate) {
+            if (!lastTradingDate) return '--';
+            try {
+                if (typeof lastTradingDate === 'string') {
+                    const date = new Date(lastTradingDate);
+                    return date.toLocaleDateString('zh-CN');
+                }
+                return lastTradingDate;
+            } catch (e) {
+                return lastTradingDate;
+            }
+        }
+
+        // 格式化剩余交易日
+        function formatDaysToLastTrading(days) {
+            if (days === null || days === undefined) return '--';
+            if (days < 0) return '已停止交易';
+            if (days === 0) return '今日最后交易';
+            return `${days}天`;
+        }
+
         // 切换排序方向
         function toggleSort(column) {
             if (sortColumn === column) {
@@ -409,20 +443,35 @@
 
         // 更新排序图标
         function updateSortIcon() {
-            const sortIcon = document.querySelector('.sort-icon');
-            if (sortIcon) {
-                sortIcon.classList.remove('bi-arrow-down', 'bi-arrow-up', 'bi-arrow-down-up');
-                if (sortColumn === 'premium') {
-                    sortIcon.classList.add(sortDirection === 'asc' ? 'bi-arrow-down' : 'bi-arrow-up');
+            const sortIcons = document.querySelectorAll('.sort-icon');
+            sortIcons.forEach(icon => {
+                icon.classList.remove('bi-arrow-down', 'bi-arrow-up', 'bi-arrow-down-up');
+                
+                // 根据当前排序列和方向更新对应的图标
+                if (icon.parentElement.textContent.includes('升贴水') && sortColumn === 'premium') {
+                    icon.classList.add(sortDirection === 'asc' ? 'bi-arrow-down' : 'bi-arrow-up');
+                } else if (icon.parentElement.textContent.includes('年化利率') && sortColumn === 'annualized_rate') {
+                    icon.classList.add(sortDirection === 'asc' ? 'bi-arrow-down' : 'bi-arrow-up');
                 } else {
-                    sortIcon.classList.add('bi-arrow-down-up');
+                    icon.classList.add('bi-arrow-down-up');
                 }
-            }
+            });
         }
 
         // 按升贴水排序按钮功能
         function sortPremiums() {
             sortColumn = 'premium';
+            sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+            updateSortIcon();
+            
+            if (currentData && currentData.premiums) {
+                updatePremiumsTable(currentData.premiums);
+            }
+        }
+
+        // 按年化利率排序按钮功能
+        function sortByAnnualizedRate() {
+            sortColumn = 'annualized_rate';
             sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
             updateSortIcon();
             

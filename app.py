@@ -3,13 +3,15 @@ from config import *
 import rqdatac as rq
 import pandas as pd
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 import threading
 
 app = Flask(__name__)
 
 def get_fut_index_name():
-    all_instruments = rq.all_instruments(type='Future', market='cn', date='20250813')
+    today = datetime.now().date()
+    print(today)
+    all_instruments = rq.all_instruments(type='Future', market='cn', date=today)
     index_future = all_instruments[
         (all_instruments['order_book_id'].str.contains('IF')) |
         (all_instruments['order_book_id'].str.contains('IC')) |
@@ -21,6 +23,62 @@ def get_fut_index_name():
     future = [f + '.CFE' for f in future]
     future = ','.join(future)
     return future
+
+def get_future_last_trading_dates():
+    """获取期货合约的最后交易日信息"""
+    try:
+        today = datetime.now().date()
+        print(today)
+        all_instruments = rq.all_instruments(type='Future', market='cn', date=today)
+        index_future = all_instruments[
+            (all_instruments['order_book_id'].str.contains('IF')) |
+            (all_instruments['order_book_id'].str.contains('IC')) |
+            (all_instruments['order_book_id'].str.contains('IM')) |
+            (all_instruments['order_book_id'].str.contains('IH'))
+        ]
+        index_future = index_future[index_future['order_book_id'].str.len() == 6]
+        
+        last_trading_map = {}
+        for _, row in index_future.iterrows():
+            future_code = row['order_book_id'] + '.CFE'
+            
+            # 使用 maturity_date（到期日）作为基础
+            maturity_date = row.get('maturity_date')
+            if maturity_date and maturity_date != '0000-00-00':
+                # 计算最后交易日：到期日前的第三个交易日
+                # 通常最后交易日是到期日前的第三个交易日
+                try:
+                    from datetime import datetime, timedelta
+                    if isinstance(maturity_date, str):
+                        maturity_date = datetime.strptime(maturity_date, '%Y-%m-%d').date()
+                    
+                    # 简单计算：到期日前的第三个交易日（这里简化为前3天）
+                    # 实际应该考虑节假日，但这里先简化处理
+                    last_trading_date = maturity_date - timedelta(days=3)
+                    last_trading_map[future_code] = last_trading_date
+                except:
+                    # 如果计算失败，直接使用到期日
+                    last_trading_map[future_code] = maturity_date
+            else:
+                last_trading_map[future_code] = None
+            
+        return last_trading_map
+    except Exception as e:
+        print(f"获取期货最后交易日信息失败: {e}")
+        return {}
+
+def calculate_annualized_rate(future_price, index_price, days_to_last_trading):
+    """计算年化利率"""
+    if days_to_last_trading <= 0:
+        return 0
+    
+    # 计算升贴水比例
+    premium_rate = (future_price - index_price) / index_price
+    
+    # 年化利率 = 升贴水比例 * (365 / 剩余交易日)
+    annualized_rate = premium_rate * (365 / days_to_last_trading) * 100
+    
+    return annualized_rate
 
 # 定义期货与指数的对应关系
 future_index_map = {
@@ -39,10 +97,13 @@ latest_data = {
 }
 
 future = get_fut_index_name()
+last_trading_dates = get_future_last_trading_dates()
 
 def fetch_data():
     """获取数据并计算升贴水"""
     try:
+        # 获取当前日期
+        current_date = datetime.now().date()
 
         res = THS_RQ(future, 'latest')
         index = THS_RQ('000300.SH,000016.SH,000905.SH,000852.SH', 'lastest_price')
@@ -57,10 +118,25 @@ def fetch_data():
         # 处理期货数据
         futures_data = []
         for _, row in futures_df.iterrows():
+            future_code = row['thscode']
+            last_trading_date = last_trading_dates.get(future_code)
+            
+            # 计算剩余天数
+            days_to_last_trading = 0
+            if last_trading_date:
+                try:
+                    if isinstance(last_trading_date, str):
+                        last_trading_date = datetime.strptime(last_trading_date, '%Y-%m-%d').date()
+                    days_to_last_trading = (last_trading_date - current_date).days
+                except:
+                    days_to_last_trading = 0
+            
             futures_data.append({
-                'code': row['thscode'],
+                'code': future_code,
                 'price': row['latest'],
-                'time': row['time']
+                'time': row['time'],
+                'last_trading_date': last_trading_date,
+                'days_to_last_trading': days_to_last_trading
             })
         
         # 处理指数数据
@@ -72,11 +148,12 @@ def fetch_data():
                 'time': row['time']
             })
         
-        # 计算升贴水
+        # 计算升贴水和年化利率
         premiums_data = []
         for future_item in futures_data:
             future_code = future_item['code']
             future_price = future_item['price']
+            days_to_last_trading = future_item['days_to_last_trading']
             
             for prefix, index_code in future_index_map.items():
                 if future_code.startswith(prefix):
@@ -86,6 +163,9 @@ def fetch_data():
                         premium = (future_price - index_price) / index_price * 100
                         absolute_diff = future_price - index_price
                         
+                        # 计算年化利率
+                        annualized_rate = calculate_annualized_rate(future_price, index_price, days_to_last_trading)
+                        
                         premiums_data.append({
                             'future_code': future_code,
                             'index_code': index_code,
@@ -94,7 +174,10 @@ def fetch_data():
                             'premium': premium,
                             'absolute_diff': absolute_diff,
                             'future_time': future_item['time'],
-                            'index_time': index_item['time']
+                            'index_time': index_item['time'],
+                            'last_trading_date': future_item['last_trading_date'],
+                            'days_to_last_trading': days_to_last_trading,
+                            'annualized_rate': annualized_rate
                         })
                     break
         
