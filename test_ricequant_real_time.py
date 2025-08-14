@@ -1,0 +1,20 @@
+# from config import *
+
+import rqdatac as rq
+
+from rqdatac import LiveMarketDataClient
+
+# rq.init('license','FTp2uHaRsHQhI9XoFCwKkJNyYdaZ9f6oMHT4kPr1Pq95n2VHHH_KnxinjLrktuwQ1AuW72X5vSrS01MGqOw8OWRD8W3B_EWHNBWGz5vE2A3cLKxEz25vNYeXIbzDbt5v8crTY1OOkjjypfOnfnItH5r95_8C3ck0QmGHgMyMbTw=U_T-NcVYHMdYw9LovsISVLqco69JY8b6093uhl6PUG4S2gEXQOO_RAuTwjbFEK-GXnzutyBAP-s-3JpXpkjdnfQ96Ypjzl6J1DULxSGzqWQo6LWJwVw8YB125DfT5oSHqk9lUsgriFojSQqG92uKh8HKpZK4fVvNhp3Lv2U410c=')
+
+
+rq.init('license','OUAxlh6_oGHkXZTE9SFuLXmbAabdkJl7b56FkXfo6pxo4tTpNRgneD0Qhbd6YAadaZ2VWGwF5_INmA9IB3EE0jd_JKIh0doSG0hC1JSHFDnSS5ie66IcA_mS0uG1Ac0gJq_QpdPrwxgUanfN_vZs0doGxzK9hPwprFlN5xPuVR0=IfuVvS_P3IFvpPIGQfh8S7Ri7U4K-BFhJGxNh8H2TzquUeEnbeLhCBSuMasPFoK-khXZhSsYv-tM8LWulhCPpowQoOIp2Xw-7TRlALTNTIhsYJnisfrBHbt34XOmtd30xDRDtFzcIZfPTBIbk-K9pL40wv0JplN1YLaYO-TYmQc=')  # 初始化
+client = LiveMarketDataClient()
+
+client.subscribe(['tick_000001.XSHE'])
+
+def handel_msg(tick_or_bar):
+    print(tick_or_bar)
+
+client.listen(handler = handel_msg)
+
+

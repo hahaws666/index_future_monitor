@@ -39,6 +39,135 @@
             transform: translateY(-1px);
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         }
+
+        /* 指数卡片样式 */
+        .index-card {
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border: none;
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .index-card .card-header {
+            padding: 1.5rem;
+            border-bottom: none;
+        }
+
+        .index-card .card-body {
+            padding: 0;
+        }
+
+        .index-summary {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 1rem;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .index-summary .row {
+            align-items: center;
+        }
+
+        .index-price {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #28a745;
+        }
+
+        .index-time {
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+
+        .futures-table {
+            margin: 0;
+        }
+
+        .futures-table th {
+            background: #f8f9fa;
+            border-top: none;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .futures-table td {
+            vertical-align: middle;
+            padding: 0.75rem 0.5rem;
+        }
+
+        .contract-code {
+            font-weight: bold;
+            color: #495057;
+        }
+
+        .premium-badge {
+            padding: 0.25rem 0.5rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .premium-badge.positive {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .premium-badge.negative {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .premium-badge.zero {
+            background-color: #e2e3e5;
+            color: #383d41;
+            border: 1px solid #d6d8db;
+        }
+
+        .annualized-rate {
+            font-weight: 600;
+        }
+
+        .days-badge {
+            padding: 0.2rem 0.4rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            background-color: #e3f2fd;
+            color: #1976d2;
+            border: 1px solid #bbdefb;
+        }
+
+        .days-badge.expired {
+            background-color: #ffebee;
+            color: #c62828;
+            border: 1px solid #ffcdd2;
+        }
+
+        .days-badge.today {
+            background-color: #fff3e0;
+            color: #ef6c00;
+            border: 1px solid #ffe0b2;
+        }
+
+        .sort-controls {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            margin-top: 0.5rem;
+        }
+
+        .sort-controls .btn {
+            margin-right: 0.5rem;
+            font-size: 0.85rem;
+        }
+
+        .no-data-message {
+            text-align: center;
+            padding: 2rem;
+            color: #6c757d;
+            font-style: italic;
+        }
     </style>
 </head>
 <body class="bg-light">
@@ -97,82 +226,32 @@
             </div>
         </div>
 
-        <!-- 升贴水分析表格 -->
+        <!-- 按指数分块的升贴水分析 -->
         <div class="row">
             <div class="col-12">
                 <div class="card">
                     <div class="card-header">
                         <h5 class="mb-0">
-                            <i class="bi bi-table"></i> 升贴水详细分析
-                            <button class="btn btn-sm btn-outline-secondary ms-2 sort-btn" onclick="sortPremiums()">
+                            <i class="bi bi-table"></i> 升贴水详细分析（按指数分组）
+                        </h5>
+                        <div class="sort-controls">
+                            <button class="btn btn-sm btn-outline-secondary sort-btn" onclick="sortAllPremiums('premium')">
                                 <i class="bi bi-sort-numeric-down"></i> 按升贴水排序
                             </button>
-                            <button class="btn btn-sm btn-outline-info ms-2 sort-btn" onclick="sortByAnnualizedRate()">
+                            <button class="btn btn-sm btn-outline-info sort-btn" onclick="sortAllPremiums('annualized_rate')">
                                 <i class="bi bi-percent"></i> 按年化利率排序
                             </button>
-                        </h5>
-                    </div>
-                    <div class="card-body">
-                        <div class="table-responsive">
-                            <table class="table table-striped table-hover">
-                                <thead class="table-dark">
-                                    <tr>
-                                        <th>期货合约</th>
-                                        <th>对应指数</th>
-                                        <th>期货价格</th>
-                                        <th>指数价格</th>
-                                        <th>
-                                            升贴水(%)
-                                            <i class="bi bi-arrow-down-up sort-icon" onclick="toggleSort('premium')" style="cursor: pointer; margin-left: 5px;" title="点击排序"></i>
-                                        </th>
-                                        <th>绝对差值</th>
-                                        <th>最后交易日</th>
-                                        <th>剩余交易日</th>
-                                        <th>
-                                            年化利率(%)
-                                            <i class="bi bi-arrow-down-up sort-icon" onclick="toggleSort('annualized_rate')" style="cursor: pointer; margin-left: 5px;" title="点击排序"></i>
-                                        </th>
-                                        <th>期货时间</th>
-                                        <th>指数时间</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="premiumsTable">
-                                    <tr>
-                                        <td colspan="11" class="text-center text-muted">加载中...</td>
-                                    </tr>
-                                </tbody>
-                            </table>
+                            <button class="btn btn-sm btn-outline-warning sort-btn" onclick="sortAllPremiums('days_to_last_trading')">
+                                <i class="bi bi-calendar"></i> 按剩余天数排序
+                            </button>
                         </div>
                     </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- 指数数据表格 -->
-        <div class="row mt-4">
-            <div class="col-12">
-                <div class="card">
-                    <div class="card-header">
-                        <h5 class="mb-0">
-                            <i class="bi bi-bar-chart"></i> 指数实时数据
-                        </h5>
-                    </div>
                     <div class="card-body">
-                        <div class="table-responsive">
-                            <table class="table table-striped table-hover">
-                                <thead class="table-dark">
-                                    <tr>
-                                        <th>指数代码</th>
-                                        <th>最新价格</th>
-                                        <th>更新时间</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="indicesTable">
-                                    <tr>
-                                        <td colspan="3" class="text-center text-muted">加载中...</td>
-                                    </tr>
-                                </tbody>
-                            </table>
+                        <div id="indexCardsContainer">
+                            <div class="text-center text-muted py-4">
+                                <i class="bi bi-hourglass-split" style="font-size: 2rem;"></i>
+                                <p class="mt-2">加载中...</p>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -195,12 +274,14 @@
                                     <tr>
                                         <th>期货代码</th>
                                         <th>最新价格</th>
+                                        <th>最后交易日</th>
+                                        <th>剩余交易日</th>
                                         <th>更新时间</th>
                                     </tr>
                                 </thead>
                                 <tbody id="futuresTable">
                                     <tr>
-                                        <td colspan="3" class="text-center text-muted">加载中...</td>
+                                        <td colspan="5" class="text-center text-muted">加载中...</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -219,9 +300,9 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         let dataUpdateInterval;
-        let sortDirection = 'asc'; // 'asc' or 'desc'
-        let sortColumn = 'premium'; // 'premium', 'absolute_diff', 'future_price', 'index_price'
-        let currentData = null; // 存储当前数据
+        let sortDirection = 'asc';
+        let sortColumn = 'premium';
+        let currentData = null;
 
         // 页面加载完成后开始获取数据
         document.addEventListener('DOMContentLoaded', function() {
@@ -264,7 +345,6 @@
         function updateUI(data) {
             if (!data) return;
 
-            // 存储当前数据用于排序
             currentData = data;
 
             // 更新统计信息
@@ -278,98 +358,179 @@
             document.getElementById('discountCount').textContent = discountCount;
             document.getElementById('lastUpdate').textContent = data.last_update || '--';
 
-            // 更新升贴水表格
-            updatePremiumsTable(data.premiums);
-            
-            // 更新指数表格
-            updateIndicesTable(data.indices);
+            // 更新按指数分块的升贴水表格
+            updateIndexCards(data);
             
             // 更新期货表格
             updateFuturesTable(data.futures);
         }
 
-        // 更新升贴水表格
-        function updatePremiumsTable(premiums) {
-            const tbody = document.getElementById('premiumsTable');
-            if (premiums.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="11" class="text-center text-muted">暂无数据</td></tr>';
+        // 更新按指数分块的升贴水表格
+        function updateIndexCards(data) {
+            const container = document.getElementById('indexCardsContainer');
+            
+            if (!data.premiums || data.premiums.length === 0) {
+                container.innerHTML = '<div class="no-data-message">暂无升贴水数据</div>';
                 return;
             }
 
-            // 创建数据副本进行排序，避免影响原始数据
-            const sortedPremiums = [...premiums];
-            
-            // 根据当前排序方向和列进行排序
-            sortedPremiums.sort((a, b) => {
-                const valueA = a[sortColumn];
-                const valueB = b[sortColumn];
-
-                if (valueA < valueB) {
-                    return sortDirection === 'asc' ? -1 : 1;
+            // 按指数分组
+            const indexGroups = {};
+            data.premiums.forEach(premium => {
+                const indexCode = premium.index_code;
+                if (!indexGroups[indexCode]) {
+                    indexGroups[indexCode] = [];
                 }
-                if (valueA > valueB) {
-                    return sortDirection === 'asc' ? 1 : -1;
-                }
-                return 0;
+                indexGroups[indexCode].push(premium);
             });
 
-            tbody.innerHTML = '';
-            sortedPremiums.forEach(premium => {
-                const row = document.createElement('tr');
-                const premiumClass = premium.premium > 0 ? 'premium-positive' : 
-                                   premium.premium < 0 ? 'premium-negative' : 'premium-zero';
+            // 获取指数信息
+            const indexInfo = {};
+            data.indices.forEach(index => {
+                indexInfo[index.code] = index;
+            });
+
+            // 生成HTML
+            let html = '';
+            Object.keys(indexGroups).forEach(indexCode => {
+                const premiums = indexGroups[indexCode];
+                const index = indexInfo[indexCode];
                 
-                row.innerHTML = `
-                    <td><strong>${premium.future_code}</strong></td>
-                    <td>${premium.index_code}</td>
-                    <td>${premium.future_price.toFixed(2)}</td>
-                    <td>${premium.index_price.toFixed(2)}</td>
-                    <td class="${premiumClass}">${premium.premium > 0 ? '+' : ''}${premium.premium.toFixed(2)}%</td>
-                    <td class="${premiumClass}">${premium.absolute_diff > 0 ? '+' : ''}${premium.absolute_diff.toFixed(2)}</td>
-                    <td>${formatLastTradingDate(premium.last_trading_date)}</td>
-                    <td>${formatDaysToLastTrading(premium.days_to_last_trading)}</td>
-                    <td class="${premiumClass}">${premium.annualized_rate > 0 ? '+' : ''}${premium.annualized_rate.toFixed(2)}%</td>
-                    <td>${formatTime(premium.future_time)}</td>
-                    <td>${formatTime(premium.index_time)}</td>
-                `;
-                tbody.appendChild(row);
+                html += generateIndexCard(indexCode, index, premiums);
             });
+
+            container.innerHTML = html;
         }
 
-        // 更新指数表格
-        function updateIndicesTable(indices) {
-            const tbody = document.getElementById('indicesTable');
-            if (indices.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted">暂无数据</td></tr>';
-                return;
-            }
+        // 生成单个指数卡片
+        function generateIndexCard(indexCode, index, premiums) {
+            const indexName = getIndexName(indexCode);
+            const indexPrice = index ? index.price.toFixed(2) : '--';
+            const indexTime = index ? formatTime(index.time) : '--';
+            
+            // 计算该指数的统计信息
+            const totalContracts = premiums.length;
+            const premiumContracts = premiums.filter(p => p.premium > 0).length;
+            const discountContracts = premiums.filter(p => p.premium < 0).length;
+            const avgPremium = premiums.reduce((sum, p) => sum + p.premium, 0) / totalContracts;
+            const avgAnnualizedRate = premiums.reduce((sum, p) => sum + p.annualized_rate, 0) / totalContracts;
 
-            tbody.innerHTML = '';
-            indices.forEach(index => {
-                const row = document.createElement('tr');
-                row.innerHTML = `
-                    <td><strong>${index.code}</strong></td>
-                    <td class="text-success">${index.price.toFixed(2)}</td>
-                    <td>${formatTime(index.time)}</td>
+            let tableRows = '';
+            premiums.forEach(premium => {
+                const premiumClass = premium.premium > 0 ? 'positive' : 
+                                   premium.premium < 0 ? 'negative' : 'zero';
+                
+                const daysClass = premium.days_to_last_trading < 0 ? 'expired' :
+                                 premium.days_to_last_trading === 0 ? 'today' : '';
+                
+                tableRows += `
+                    <tr>
+                        <td><span class="contract-code">${premium.future_code}</span></td>
+                        <td>${premium.future_price.toFixed(2)}</td>
+                        <td><span class="premium-badge ${premiumClass}">${premium.premium > 0 ? '+' : ''}${premium.premium.toFixed(2)}%</span></td>
+                        <td>${premium.absolute_diff > 0 ? '+' : ''}${premium.absolute_diff.toFixed(2)}</td>
+                        <td>${formatLastTradingDate(premium.last_trading_date)}</td>
+                        <td><span class="days-badge ${daysClass}">${formatDaysToLastTrading(premium.days_to_last_trading)}</span></td>
+                        <td class="annualized-rate ${premiumClass}">${premium.annualized_rate > 0 ? '+' : ''}${premium.annualized_rate.toFixed(2)}%</td>
+                        <td>${formatTime(premium.future_time)}</td>
+                    </tr>
                 `;
-                tbody.appendChild(row);
             });
+
+            return `
+                <div class="card index-card">
+                    <div class="card-header">
+                        <div class="row align-items-center">
+                            <div class="col-md-6">
+                                <h4 class="mb-0">
+                                    <i class="bi bi-bar-chart"></i> ${indexName} (${indexCode})
+                                </h4>
+                            </div>
+                            <div class="col-md-6 text-end">
+                                <div class="index-price">${indexPrice}</div>
+                                <div class="index-time">${indexTime}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="index-summary">
+                        <div class="row text-center">
+                            <div class="col-md-2">
+                                <div class="text-muted">合约数</div>
+                                <div class="fw-bold">${totalContracts}</div>
+                            </div>
+                            <div class="col-md-2">
+                                <div class="text-muted">升水合约</div>
+                                <div class="fw-bold text-danger">${premiumContracts}</div>
+                            </div>
+                            <div class="col-md-2">
+                                <div class="text-muted">贴水合约</div>
+                                <div class="fw-bold text-success">${discountContracts}</div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-muted">平均升贴水</div>
+                                <div class="fw-bold ${avgPremium > 0 ? 'text-danger' : 'text-success'}">${avgPremium > 0 ? '+' : ''}${avgPremium.toFixed(2)}%</div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-muted">平均年化利率</div>
+                                <div class="fw-bold ${avgAnnualizedRate > 0 ? 'text-danger' : 'text-success'}">${avgAnnualizedRate > 0 ? '+' : ''}${avgAnnualizedRate.toFixed(2)}%</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover futures-table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>期货合约</th>
+                                        <th>期货价格</th>
+                                        <th>升贴水(%)</th>
+                                        <th>绝对差值</th>
+                                        <th>最后交易日</th>
+                                        <th>剩余交易日</th>
+                                        <th>年化利率(%)</th>
+                                        <th>更新时间</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${tableRows}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 获取指数名称
+        function getIndexName(indexCode) {
+            const indexNames = {
+                '000300.SH': '沪深300',
+                '000016.SH': '上证50',
+                '000905.SH': '中证500',
+                '000852.SH': '中证1000'
+            };
+            return indexNames[indexCode] || indexCode;
         }
 
         // 更新期货表格
         function updateFuturesTable(futures) {
             const tbody = document.getElementById('futuresTable');
             if (futures.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted">暂无数据</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">暂无数据</td></tr>';
                 return;
             }
 
             tbody.innerHTML = '';
             futures.forEach(future => {
+                const daysClass = future.days_to_last_trading < 0 ? 'expired' :
+                                 future.days_to_last_trading === 0 ? 'today' : '';
+                
                 const row = document.createElement('tr');
                 row.innerHTML = `
                     <td><strong>${future.code}</strong></td>
                     <td class="text-primary">${future.price.toFixed(2)}</td>
+                    <td>${formatLastTradingDate(future.last_trading_date)}</td>
+                    <td><span class="days-badge ${daysClass}">${formatDaysToLastTrading(future.days_to_last_trading)}</span></td>
                     <td>${formatTime(future.time)}</td>
                 `;
                 tbody.appendChild(row);
@@ -423,60 +584,33 @@
             return `${days}天`;
         }
 
-        // 切换排序方向
-        function toggleSort(column) {
+        // 全局排序功能
+        function sortAllPremiums(column) {
             if (sortColumn === column) {
                 sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
             } else {
                 sortColumn = column;
-                sortDirection = 'asc'; // 默认升序
+                sortDirection = 'asc';
             }
             
-            // 更新排序图标
-            updateSortIcon();
-            
-            // 重新渲染表格以应用排序
             if (currentData && currentData.premiums) {
-                updatePremiumsTable(currentData.premiums);
-            }
-        }
+                // 对全局数据进行排序
+                const sortedPremiums = [...currentData.premiums].sort((a, b) => {
+                    const valueA = a[column];
+                    const valueB = b[column];
 
-        // 更新排序图标
-        function updateSortIcon() {
-            const sortIcons = document.querySelectorAll('.sort-icon');
-            sortIcons.forEach(icon => {
-                icon.classList.remove('bi-arrow-down', 'bi-arrow-up', 'bi-arrow-down-up');
-                
-                // 根据当前排序列和方向更新对应的图标
-                if (icon.parentElement.textContent.includes('升贴水') && sortColumn === 'premium') {
-                    icon.classList.add(sortDirection === 'asc' ? 'bi-arrow-down' : 'bi-arrow-up');
-                } else if (icon.parentElement.textContent.includes('年化利率') && sortColumn === 'annualized_rate') {
-                    icon.classList.add(sortDirection === 'asc' ? 'bi-arrow-down' : 'bi-arrow-up');
-                } else {
-                    icon.classList.add('bi-arrow-down-up');
-                }
-            });
-        }
+                    if (valueA < valueB) {
+                        return sortDirection === 'asc' ? -1 : 1;
+                    }
+                    if (valueA > valueB) {
+                        return sortDirection === 'asc' ? 1 : -1;
+                    }
+                    return 0;
+                });
 
-        // 按升贴水排序按钮功能
-        function sortPremiums() {
-            sortColumn = 'premium';
-            sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
-            updateSortIcon();
-            
-            if (currentData && currentData.premiums) {
-                updatePremiumsTable(currentData.premiums);
-            }
-        }
-
-        // 按年化利率排序按钮功能
-        function sortByAnnualizedRate() {
-            sortColumn = 'annualized_rate';
-            sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
-            updateSortIcon();
-            
-            if (currentData && currentData.premiums) {
-                updatePremiumsTable(currentData.premiums);
+                // 更新数据并重新渲染
+                const updatedData = { ...currentData, premiums: sortedPremiums };
+                updateIndexCards(updatedData);
             }
         }
 
@@ -488,4 +622,4 @@
         });
     </script>
 </body>
-</html> 
+</html>

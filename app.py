@@ -10,7 +10,6 @@ app = Flask(__name__)
 
 def get_fut_index_name():
     today = datetime.now().date()
-    print(today)
     all_instruments = rq.all_instruments(type='Future', market='cn', date=today)
     index_future = all_instruments[
         (all_instruments['order_book_id'].str.contains('IF')) |
@@ -24,11 +23,11 @@ def get_fut_index_name():
     future = ','.join(future)
     return future
 
+
 def get_future_last_trading_dates():
     """获取期货合约的最后交易日信息"""
     try:
         today = datetime.now().date()
-        print(today)
         all_instruments = rq.all_instruments(type='Future', market='cn', date=today)
         index_future = all_instruments[
             (all_instruments['order_book_id'].str.contains('IF')) |
@@ -48,13 +47,12 @@ def get_future_last_trading_dates():
                 # 计算最后交易日：到期日前的第三个交易日
                 # 通常最后交易日是到期日前的第三个交易日
                 try:
-                    from datetime import datetime, timedelta
                     if isinstance(maturity_date, str):
                         maturity_date = datetime.strptime(maturity_date, '%Y-%m-%d').date()
                     
                     # 简单计算：到期日前的第三个交易日（这里简化为前3天）
                     # 实际应该考虑节假日，但这里先简化处理
-                    last_trading_date = maturity_date - timedelta(days=3)
+                    last_trading_date = maturity_date
                     last_trading_map[future_code] = last_trading_date
                 except:
                     # 如果计算失败，直接使用到期日
