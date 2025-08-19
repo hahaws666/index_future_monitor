@@ -79,10 +79,15 @@ def save_dividend_data_to_json(index_list, save_dir="C:\\Users\\9shao02\\Desktop
     # 确保保存目录存在
     os.makedirs(save_dir, exist_ok=True)
     
-    # 获取当前时间作为文件名
-    current_time = datetime.now().strftime("%Y%m%d_%H%M%S")
-    filename = f"dividend_data_{current_time}.json"
+    # 固定文件名
+    filename = "dividend_data.json"
     filepath = os.path.join(save_dir, filename)
+    
+    # 检查文件是否存在
+    if os.path.exists(filepath):
+        print(f"📁 将更新现有文件: {filename}")
+    else:
+        print(f"📁 创建新文件: {filename}")
     
     # 存储所有指数的数据
     all_data = {

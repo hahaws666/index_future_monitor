@@ -73,20 +73,28 @@ def get_future_last_trading_dates():
         return {}
 
 def calculate_annualized_rate(future_price, index_price, days_to_last_trading):
-    """计算年化利率"""
+    """计算年化升贴水率"""
     if days_to_last_trading <= 0:
         return 0
     
-    # 计算升贴水比例
-    premium_rate = (future_price - index_price) / index_price
-    
-    # 年化利率 = 升贴水比例 * (365 / 剩余交易日)
-    annualized_rate = premium_rate * (365 / days_to_last_trading) * 100
+    # 年化升贴水率 = (f-s)/f * 365/剩余天数 * 100%
+    # 其中 f = 期货价格, s = 现货价格
+    annualized_rate = ((future_price - index_price) / future_price) * (365 / days_to_last_trading) * 100
     
     return annualized_rate
 
-def calculate_basis(future_price, index_price, days_to_last_trading):
-    """计算基差相关指标"""
+def load_dividend_data():
+    """加载分红数据"""
+    try:
+        import json
+        with open('datas/dividend_data.json', 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except Exception as e:
+        print(f"加载分红数据失败: {e}")
+        return None
+
+def calculate_basis(future_price, index_price, days_to_last_trading, dividend_yield=0):
+    """计算基差相关指标，包括分红调整后的基差"""
     # 绝对基差 = 期货价格 - 现货价格
     absolute_basis = future_price - index_price
     
@@ -96,16 +104,70 @@ def calculate_basis(future_price, index_price, days_to_last_trading):
     # 基差率 = 基差 / 现货价格
     basis_rate = absolute_basis / index_price if index_price != 0 else 0
     
+    # 动态计算下一个7月30号
+    current_date = datetime.now().date()
+    current_year = current_date.year
+    
+    # 如果当前日期已经过了今年的7月30号，则设置为明年的7月30号
+    if current_date.month > 7 or (current_date.month == 7 and current_date.day > 30):
+        dividend_date = datetime(current_year + 1, 7, 30).date()
+    else:
+        dividend_date = datetime(current_year, 7, 30).date()
+    
+    # 计算到派息日的剩余天数
+    days_to_dividend = (dividend_date - current_date).days
+    
+    # 按派息日计算分红影响
+    dividend_impact = 0
+    if dividend_yield > 0 and days_to_dividend > 0 and days_to_last_trading > 0:
+        # 如果派息日在期货到期日之前，则考虑分红影响
+        if days_to_dividend <= days_to_last_trading:
+            dividend_impact = index_price * (dividend_yield / 100)
+        else:
+            # 如果派息日在期货到期日之后，则不考虑分红影响
+            dividend_impact = 0
+    
+    # 年化股息率 = 股息率 ÷ 剩余天数 × 365
+    annualized_dividend_yield = 0
+    if dividend_yield > 0 and days_to_last_trading > 0:
+        annualized_dividend_yield = (dividend_yield / days_to_dividend) * 365
+    # annualized_dividend_yield = dividend_yield
+    
+    # 调整后基差 = 基差 - 分红影响
+    adjusted_basis = absolute_basis - dividend_impact
+    
+    # 调整后基差率 = 调整后基差 / 现货价格 × 100%
+    adjusted_basis_rate = (adjusted_basis / index_price) * 100 if index_price != 0 else 0
+    
     # 年化基差 = 基差率 * (365 / 剩余交易日) * 100%
     annualized_basis = 0
     if days_to_last_trading > 0 and index_price != 0:
         annualized_basis = (absolute_basis / index_price) * (365 / days_to_last_trading) * 100
     
+    # 调整后年化基差 = 调整后基差率 * (365 / 剩余交易日)
+    adjusted_annualized_basis = 0
+    if days_to_last_trading > 0 and index_price != 0:
+        adjusted_annualized_basis = adjusted_basis_rate * (365 / days_to_last_trading)
+    
+        # 年化调整后升贴水率 = 年化升贴水率 + 年化股息率
+    adjusted_annualized_premium = 0
+    if days_to_last_trading > 0 and index_price != 0:
+        # 计算年化升贴水率
+        annualized_premium = ((future_price - index_price) / future_price) * (365 / days_to_last_trading) * 100
+        # 年化调整后升贴水率 = 年化升贴水率 + 年化股息率
+        adjusted_annualized_premium = annualized_premium + annualized_dividend_yield
+    
     return {
         'absolute_basis': absolute_basis,
         'relative_basis': relative_basis,
         'basis_rate': basis_rate,
-        'annualized_basis': annualized_basis
+        'annualized_basis': annualized_basis,
+        'dividend_impact': dividend_impact,
+        'annualized_dividend_yield': annualized_dividend_yield,
+        'adjusted_basis': adjusted_basis,
+        'adjusted_basis_rate': adjusted_basis_rate,
+        'adjusted_annualized_basis': adjusted_annualized_basis,
+        'adjusted_annualized_premium': adjusted_annualized_premium
     }
 
 # 定义期货与指数的对应关系
@@ -126,6 +188,8 @@ latest_data = {
 
 future = get_fut_index_name()
 last_trading_dates = get_future_last_trading_dates()
+dividend_data = load_dividend_data()
+
 
 def fetch_data():
     """获取数据并计算升贴水"""
@@ -199,8 +263,13 @@ def fetch_data():
                         # 计算年化利率
                         annualized_rate = calculate_annualized_rate(future_price, index_price, days_to_last_trading)
                         
-                        # 计算基差
-                        basis_data = calculate_basis(future_price, index_price, days_to_last_trading)
+                        # 计算基差和调整后基差
+                        # 同一个指数的不同合约，股息率都是一样的
+                        dividend_yield = 0
+                        if dividend_data and index_code.replace('.SH', '') in dividend_data['indices']:
+                            dividend_yield = dividend_data['indices'][index_code.replace('.SH', '')]['dividend_yield']
+                        
+                        basis_data = calculate_basis(future_price, index_price, days_to_last_trading, dividend_yield)
                         
                         premiums_data.append({
                             'future_code': future_code,
@@ -217,7 +286,13 @@ def fetch_data():
                             'absolute_basis': basis_data['absolute_basis'],
                             'relative_basis': basis_data['relative_basis'],
                             'basis_rate': basis_data['basis_rate'],
-                            'annualized_basis': basis_data['annualized_basis']
+                            'annualized_basis': basis_data['annualized_basis'],
+                            'dividend_impact': basis_data['dividend_impact'],
+                            'annualized_dividend_yield': basis_data['annualized_dividend_yield'],
+                            'adjusted_basis': basis_data['adjusted_basis'],
+                            'adjusted_basis_rate': basis_data['adjusted_basis_rate'],
+                            'adjusted_annualized_basis': basis_data['adjusted_annualized_basis'],
+                            'adjusted_annualized_premium': basis_data['adjusted_annualized_premium']
                         })
                     break
         
