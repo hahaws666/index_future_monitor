@@ -1,12 +1,19 @@
-from flask import Flask, render_template, jsonify
+from flask import Flask, render_template, jsonify, send_from_directory
 from config import *
 import rqdatac as rq
 import pandas as pd
 import time
 from datetime import datetime, timedelta
 import threading
-
+import os
+# thsLogin = THS_iFinDLogin("sdyhsm007","MRty22SD")
 app = Flask(__name__)
+
+# 添加favicon路由
+@app.route('/favicon.ico')
+def favicon():
+    return send_from_directory(os.path.join(app.root_path, 'static'),
+                               'favicon.ico', mimetype='image/vnd.microsoft.icon')
 
 def get_fut_index_name():
     today = datetime.now().date()
@@ -107,8 +114,13 @@ def fetch_data():
         index = THS_RQ('000300.SH,000016.SH,000905.SH,000852.SH', 'lastest_price')
         
         if res.errorcode != 0 or index.errorcode != 0:
-            print(f"数据获取错误: res.errorcode={res.errorcode}, index.errorcode={index.errorcode}")
-            return None
+            thsLogin2 = THS_iFinDLogin("sdyhsm007","MRty22SD")
+            print(thsLogin2)
+            index = THS_RQ('000300.SH,000016.SH,000905.SH,000852.SH', 'lastest_price')
+            res = THS_RQ(future, 'latest')
+            # print(index.data)
+            # print(f"数据获取错误: res.errorcode={res.errorcode}, index.errorcode={index.errorcode}")
+            # return None
         
         futures_df = res.data
         index_df = index.data
@@ -198,6 +210,7 @@ def update_data_loop():
     """后台数据更新循环"""
     while True:
         try:
+            print("开始更新数据")
             data = fetch_data()
             if data:
                 global latest_data
@@ -238,6 +251,7 @@ def refresh_data():
         return jsonify({'status': 'error', 'message': '获取数据失败'})
 
 if __name__ == '__main__':
+    thsLogin = THS_iFinDLogin("sdyhsm007","MRty22SD")
     # 启动后台数据更新线程
     update_thread = threading.Thread(target=update_data_loop, daemon=True)
     update_thread.start()
