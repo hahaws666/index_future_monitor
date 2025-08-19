@@ -85,6 +85,29 @@ def calculate_annualized_rate(future_price, index_price, days_to_last_trading):
     
     return annualized_rate
 
+def calculate_basis(future_price, index_price, days_to_last_trading):
+    """计算基差相关指标"""
+    # 绝对基差 = 期货价格 - 现货价格
+    absolute_basis = future_price - index_price
+    
+    # 相对基差 = (期货价格 - 现货价格) / 现货价格 × 100%
+    relative_basis = (absolute_basis / index_price) * 100 if index_price != 0 else 0
+    
+    # 基差率 = 基差 / 现货价格
+    basis_rate = absolute_basis / index_price if index_price != 0 else 0
+    
+    # 年化基差 = 基差率 * (365 / 剩余交易日) * 100%
+    annualized_basis = 0
+    if days_to_last_trading > 0 and index_price != 0:
+        annualized_basis = (absolute_basis / index_price) * (365 / days_to_last_trading) * 100
+    
+    return {
+        'absolute_basis': absolute_basis,
+        'relative_basis': relative_basis,
+        'basis_rate': basis_rate,
+        'annualized_basis': annualized_basis
+    }
+
 # 定义期货与指数的对应关系
 future_index_map = {
     'IF': '000300.SH',  # 沪深300
@@ -176,6 +199,9 @@ def fetch_data():
                         # 计算年化利率
                         annualized_rate = calculate_annualized_rate(future_price, index_price, days_to_last_trading)
                         
+                        # 计算基差
+                        basis_data = calculate_basis(future_price, index_price, days_to_last_trading)
+                        
                         premiums_data.append({
                             'future_code': future_code,
                             'index_code': index_code,
@@ -187,7 +213,11 @@ def fetch_data():
                             'index_time': index_item['time'],
                             'last_trading_date': future_item['last_trading_date'],
                             'days_to_last_trading': days_to_last_trading,
-                            'annualized_rate': annualized_rate
+                            'annualized_rate': annualized_rate,
+                            'absolute_basis': basis_data['absolute_basis'],
+                            'relative_basis': basis_data['relative_basis'],
+                            'basis_rate': basis_data['basis_rate'],
+                            'annualized_basis': basis_data['annualized_basis']
                         })
                     break
         

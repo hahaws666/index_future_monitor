@@ -1,96 +1,113 @@
-# 升贴水监控
+# 期货升贴水与基差分析系统
 
-## how to use
-run app.py
-go to the corrsponding link
+## 系统概述
 
+这是一个基于Flask的期货升贴水与基差分析系统，实时监控和分析中国主要股指期货的升贴水情况和基差指标。
 
-## Getting started
+## 主要功能
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+### 1. 升贴水分析
+- **升贴水比例**：期货价格与现货价格的相对差值百分比
+- **绝对差值**：期货价格与现货价格的绝对差值
+- **年化利率**：升贴水年化后的利率指标
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+### 2. 基差分析
+- **绝对基差**：期货价格 - 现货价格
+- **相对基差**：(期货价格 - 现货价格) / 现货价格 × 100%
+- **基差率**：基差与现货价格的比值
+- **年化基差**：基差年化后的指标，便于不同期限合约的比较
 
-## Add your files
+### 3. 数据监控
+- 实时监控沪深300(IF)、中证500(IC)、上证50(IH)、中证1000(IM)期货合约
+- 自动计算最后交易日和剩余交易日
+- 每10秒自动更新数据
+- 支持手动刷新数据
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+### 4. 排序功能
+- 按升贴水排序
+- 按年化利率排序
+- 按剩余天数排序
+- 按基差排序
+- 按基差率排序
+- 按年化基差排序
 
+## 技术架构
+
+- **后端**：Flask + Python
+- **前端**：Bootstrap 5 + JavaScript
+- **数据源**：同花顺iFinD + RiceQuant
+- **实时更新**：多线程后台数据更新
+
+## 计算公式
+
+### 升贴水
 ```
-cd existing_repo
-git remote add origin http://192.168.110.25:8080/9shao-group/fut_vs_ind.git
-git branch -M main
-git push -uf origin main
+升贴水 = (期货价格 - 现货价格) / 现货价格 × 100%
 ```
 
-## Integrate with your tools
+### 年化利率
+```
+年化利率 = 升贴水比例 × (365 / 剩余交易日) × 100%
+```
 
-- [ ] [Set up project integrations](http://192.168.110.25:8080/9shao-group/fut_vs_ind/-/settings/integrations)
+### 基差
+```
+绝对基差 = 期货价格 - 现货价格
+相对基差 = (期货价格 - 现货价格) / 现货价格 × 100%
+年化基差 = 基差率 × (365 / 剩余交易日) × 100%
+```
 
-## Collaborate with your team
+## 安装和运行
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+1. 安装依赖：
+```bash
+pip install flask pandas rqdatac
+```
 
-## Test and Deploy
+2. 配置数据源：
+   - 在同花顺iFinD中配置账户信息
+   - 在RiceQuant中配置账户信息
 
-Use the built-in continuous integration in GitLab.
+3. 运行应用：
+```bash
+python app.py
+```
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+4. 访问系统：
+   - 打开浏览器访问：http://localhost:5000
 
-***
+## 系统特点
 
-# Editing this README
+- **实时性**：10秒自动更新，确保数据时效性
+- **可视化**：直观的图表和颜色标识
+- **多维度分析**：支持多种排序和分析维度
+- **响应式设计**：支持各种设备访问
+- **错误处理**：完善的异常处理和重试机制
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## 使用场景
 
-## Suggestions for a good README
+- 期货交易策略制定
+- 套利机会识别
+- 市场情绪分析
+- 风险管理
+- 投资决策支持
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+## 注意事项
 
-## Name
-Choose a self-explaining name for your project.
+- 系统需要稳定的网络连接
+- 数据源账户需要有效权限
+- 建议在交易时间内使用以获得最佳效果
+- 数据仅供参考，投资决策请谨慎
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+## 更新日志
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+### v2.0.0 (2025-08-19)
+- 新增基差计算功能
+- 新增年化基差计算
+- 优化UI界面
+- 修复favicon.ico 404错误
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+### v1.0.0 (2025-08-19)
+- 基础升贴水分析功能
+- 实时数据监控
+- 多线程数据更新
